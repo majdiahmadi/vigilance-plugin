@@ -3,7 +3,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing, contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 
@@ -76,6 +76,35 @@ class Store:
             source.backup(copy)
             if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise RuntimeError("Backup integrity check failed")
+
+    def prune_resolved(self, days: int, backup: Path | None = None) -> int:
+        if not 7 <= days <= 3650:
+            raise ValueError("Resolved case retention must be between 7 and 3650 days")
+        cutoff = (datetime.now(UTC) - timedelta(days=days)).isoformat(timespec="milliseconds")
+        if backup is not None:
+            self.backup(backup)
+        with self.transaction(write=backup is not None) as db:
+            cases = db.execute(
+                """
+                SELECT cases.id FROM cases JOIN audit ON audit.target=cases.id
+                WHERE cases.status='RESOLVED' AND audit.action='case.approved.resolved'
+                GROUP BY cases.id HAVING max(audit.at) < ?
+                ORDER BY max(audit.at), cases.id LIMIT 100
+                """,
+                (cutoff,),
+            ).fetchall()
+            if backup is not None:
+                for case in cases:
+                    key = (case["id"],)
+                    db.execute(
+                        "DELETE FROM reviews WHERE draft IN (SELECT id FROM drafts WHERE case_id=?)", key
+                    )
+                    db.execute("DELETE FROM drafts WHERE case_id=?", key)
+                    db.execute("DELETE FROM comments WHERE case_id=?", key)
+                    db.execute("DELETE FROM evidence WHERE case_id=?", key)
+                    db.execute("DELETE FROM cases WHERE id=?", key)
+                    audit(db, None, "retention.case_purged", case["id"])
+            return len(cases)
 
 
 def audit(db, actor, action, target):

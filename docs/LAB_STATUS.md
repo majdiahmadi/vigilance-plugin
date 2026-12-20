@@ -1,5 +1,7 @@
 # Lab status
 
+See the [end-to-end audit](end-to-end-audit.md) for the subsequent deployment upgrade, remote recovery and verification results.
+
 Read-only preflight and approved isolated deployments ran on December 20, 2026 UTC. This file omits private endpoint addresses and credentials.
 
 | Check | Wazuh guest | Core guest |

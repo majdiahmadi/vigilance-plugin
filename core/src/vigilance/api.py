@@ -398,6 +398,7 @@ def create_app(path=None, *, indexer=None, agents=None, background=True):
                 "workspace": workspace["name"],
                 "mode": workspace["mode"],
                 "role": member["role"],
+                "viewer": member["id"],
                 "coverage": wf.coverage(db),
                 "endpoints": tanks,
                 "revision": db.execute("SELECT coalesce(max(seq),0) FROM audit").fetchone()[0],

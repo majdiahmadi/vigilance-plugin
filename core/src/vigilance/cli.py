@@ -41,6 +41,11 @@ def main():
     commands.add_parser("seed-fixtures")
     backup = commands.add_parser("backup")
     backup.add_argument("destination", type=Path)
+    prune = commands.add_parser(
+        "prune-resolved", help="Preview case retention, or prune after a protected backup"
+    )
+    prune.add_argument("--days", type=int, required=True)
+    prune.add_argument("--apply-with-backup", type=Path)
     args = parser.parse_args()
     os.umask(0o077)
     store = Store(Path(args.db))
@@ -67,6 +72,10 @@ def main():
             elif args.command == "seed-fixtures":
                 seed(store)
                 print("Synthetic fixtures loaded")
+            elif args.command == "prune-resolved":
+                count = store.prune_resolved(args.days, args.apply_with_backup)
+                operation = "purged" if args.apply_with_backup else "eligible_in_next_batch"
+                print(json.dumps({operation: count, "batch_limit": 100}))
             else:
                 store.backup(args.destination)
                 print("Backup integrity check passed")

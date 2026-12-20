@@ -173,7 +173,44 @@ def test_filter_policy(mutation):
     assert normalize(value, "live") is None
 
 
-def test_independent_review_and_stale_citations(workspace):
+def test_wazuh_414_invalid_account_preserves_provenance_and_groups(workspace):
+    client, store, admin = workspace
+    first = hit()
+    first["_source"]["data"] = {"srcip": "192.0.2.11", "srcuser": "example-user"}
+    first["_source"]["location"] = "journald"
+    first["_id"] = "offline-decoder-invalid-user-one"
+    repeat = hit()
+    repeat["_source"]["data"] = first["_source"]["data"]
+    repeat["_id"] = "offline-decoder-invalid-user-two"
+    with store.transaction(write=True) as db:
+        ingest(db, first, "fixture")
+        ingest(db, repeat, "fixture")
+        ingest(db, repeat, "fixture")
+    endpoint = client.get("/api/v1/dashboard", headers=admin).json()["endpoints"][0]
+    case_id = endpoint["cases"][0]["id"]
+    response = client.get(f"/api/v1/cases/{case_id}/evidence", headers=admin).json()["items"]
+    assert len(response) == 2
+    assert {row["account"] for row in response} == {"example-user"}
+    assert {row["account_field"] for row in response} == {"data.srcuser"}
+    assert any(row["location"] == "journald" for row in response)
+
+
+def test_context_only_attributes_verified_user_field():
+    value = hit()
+    value["_source"]["data"] = {"srcip": "192.0.2.11", "srcuser": "example-user"}
+    value["_source"]["rule"].update(id="5710", level=5)
+    assert normalize(value, "live") is None
+    record = normalize(value, "live", context=True)
+    assert record["account"] == "example-user"
+    assert record["kind"] == "observed failure"
+    value["_source"]["rule"].update(id="5715", level=3)
+    record = normalize(value, "live", context=True)
+    assert record["account"] is None
+    assert record["kind"] == "observed success"
+
+
+@pytest.mark.parametrize("revoke_owner", [False, True])
+def test_independent_review_and_stale_citations(workspace, revoke_owner):
     client, _, admin = workspace
     analyst = user(client, admin, "analyst")
     reviewer = user(client, admin, "reviewer")
@@ -226,6 +263,31 @@ def test_independent_review_and_stale_citations(workspace):
         edit("review", analyst, revision=revision, decision="approve", reason="Analyst").status_code
         == 403
     )
+    if revoke_owner:
+        member = client.get("/api/v1/me", headers=analyst).json()["id"]
+        version = current()
+        assert client.post(f"/api/v1/members/{member}/revoke", headers=admin).status_code == 200
+        returned = client.post(
+            route + "/review",
+            headers=reviewer,
+            json={
+                "version": version,
+                "revision": revision,
+                "decision": "request_changes",
+                "reason": "Reassign",
+            },
+        )
+        assert returned.status_code == 200
+        reopened = client.get(route, headers=reviewer).json()
+        assert reopened["status"] == "NEW" and reopened["owner"] is None
+        assert (
+            client.post(
+                route + "/claim", headers=reviewer, json={"version": reopened["version"]}
+            ).status_code
+            == 200
+        )
+        assert len(client.get(route + "/revisions", headers=reviewer).json()) == 1
+        return
     assert (
         edit(
             "review", reviewer, revision=revision, decision="request_changes", reason="Clarify"
@@ -278,6 +340,7 @@ def test_indexer_read_contract_and_error_preservation(tmp_path):
     assert requests[0].method == "POST"
     assert requests[0].url.path.endswith("/_search")
     assert {"terms": {"agent.id": ["001"]}} in query["query"]["bool"]["filter"]
+    assert {"range": {"rule.level": {"gte": 10, "lte": 15}}} in query["query"]["bool"]["filter"]
     assert "full_log" not in query["_source"]
     healthy = False
     assert not poll(store, indexer, now + timedelta(seconds=10))
@@ -304,3 +367,29 @@ def test_errors_exclude_untrusted_inputs(workspace):
     assert marker not in result.text
     assert client.post("/api/v1/join", content="a" * 32769).status_code == 413
     assert "secret" not in client.get("/api/v1/team", headers=admin).text
+
+
+def test_retention_previews_and_backs_up_aged_resolved_cases(workspace, tmp_path):
+    client, store, admin = workspace
+    rows = client.get("/api/v1/cases", headers=admin).json()["items"]
+    old_case, active = rows[0]["id"], rows[1]["id"]
+    with store.transaction(write=True) as db:
+        db.execute("UPDATE cases SET status='RESOLVED' WHERE id=?", (old_case,))
+        db.executemany(
+            "INSERT INTO audit(action,target,at) VALUES ('case.approved.resolved',?,?)",
+            [(old_case, "2020-01-01T00:00:00.000+00:00"), (active, "2020-01-01T00:00:00.000+00:00")],
+        )
+    assert store.prune_resolved(90) == 1
+    assert client.get(f"/api/v1/cases/{old_case}", headers=admin).status_code == 200
+    backup = tmp_path / "before-retention.db"
+    assert store.prune_resolved(90, backup) == 1
+    assert client.get(f"/api/v1/cases/{old_case}", headers=admin).status_code == 404
+    assert client.get(f"/api/v1/cases/{active}", headers=admin).status_code == 200
+    with Store(backup).transaction() as db:
+        assert (
+            db.execute("SELECT count(*) FROM evidence WHERE case_id=?", (old_case,)).fetchone()[0] == 1
+        )
+    with store.transaction() as db:
+        assert db.execute(
+            "SELECT 1 FROM audit WHERE action='retention.case_purged' AND target=?", (old_case,)
+        ).fetchone()

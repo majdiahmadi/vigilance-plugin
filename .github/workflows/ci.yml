@@ -38,6 +38,7 @@ jobs:
       - run: npm --prefix plugins run build
       - run: npm --prefix plugins test
       - run: npx --yes --package @anthropic-ai/claude-code@2.1.353 claude plugin validate dist/plugins/claude-code
+      - run: docker compose -f deployment/compose.yaml -f deployment/compose.live.yaml config --quiet
       - run: docker compose -f deployment/compose.yaml up -d --build --wait
       - run: docker compose -f deployment/compose.yaml exec -T core vigilance-server bootstrap --name Fixture --mode fixture >/dev/null
       - run: docker compose -f deployment/compose.yaml exec -T core vigilance-server seed-fixtures

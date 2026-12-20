@@ -13,9 +13,16 @@ import httpx
 from .store import Store, audit, identifier, timestamp
 
 DETECTION_RULES = ("5712", "5719", "5720", "5763")
-CONTEXT_OUTCOMES = {"5715": "observed success", "5710": "observed failure", "5760": "observed failure"}
+CONTEXT_OUTCOMES = {
+    "5715": "observed success",
+    "5710": "observed failure",
+    "5716": "observed failure",
+    "5718": "observed failure",
+    "5760": "observed failure",
+}
+INVALID_ACCOUNT_RULES = ("5710", "5712")
 FIXTURE_RULE = "100001"
-POLICY = "wazuh-4.14.11-ssh/1"
+POLICY = "wazuh-4.14.11-ssh/2"
 INDEX = "wazuh-alerts-4.x-*"
 FIELDS = [
     "timestamp",
@@ -29,7 +36,9 @@ FIELDS = [
     "rule.groups",
     "rule.mitre",
     "decoder.name",
+    "location",
     "data.srcip",
+    "data.srcuser",
     "data.dstuser",
 ]
 PAGE_SIZE = 100
@@ -88,6 +97,8 @@ def normalize(hit, mode, context=False):
         raise ValueError("Invalid document ID")
     data = src.get("data", {})
     mitre = rule.get("mitre", {})
+    account_field = "srcuser" if rule_id in INVALID_ACCOUNT_RULES and data.get("srcuser") else "dstuser"
+    account = principal(data.get(account_field))
     return {
         "dataset": dataset,
         "document": document,
@@ -97,7 +108,8 @@ def normalize(hit, mode, context=False):
         "agent_name": labels(agent.get("name")),
         "endpoint_address": address(agent.get("ip")),
         "source_address": address(data.get("srcip")),
-        "account": principal(data.get("dstuser")),
+        "account": account,
+        "account_field": f"data.{account_field}" if account else None,
         "rule_id": rule_id,
         "level": level,
         "description": labels(rule.get("description")),
@@ -107,6 +119,7 @@ def normalize(hit, mode, context=False):
             for key in ("id", "technique", "tactic")
         },
         "decoder": decoder,
+        "location": labels(src.get("location")),
         "kind": kind,
         "protocol": "SSH",
         "mode": mode,
@@ -239,8 +252,31 @@ class Indexer:
             {"term": {"rule.groups": "sshd"}},
             {"range": {"timestamp": {"gte": start, "lte": end}}},
         ]
-        if linked is not None:
-            filters.extend([{"term": {"data.srcip": linked[0]}}, {"term": {"data.dstuser": linked[1]}}])
+        if linked is None:
+            filters.append({"range": {"rule.level": {"gte": 10, "lte": 15}}})
+        else:
+            source, account = linked
+            filters.extend(
+                [
+                    {"term": {"data.srcip": source}},
+                    {
+                        "bool": {
+                            "minimum_should_match": 1,
+                            "should": [
+                                {"term": {"data.dstuser": account}},
+                                {
+                                    "bool": {
+                                        "filter": [
+                                            {"terms": {"rule.id": INVALID_ACCOUNT_RULES}},
+                                            {"term": {"data.srcuser": account}},
+                                        ]
+                                    }
+                                },
+                            ],
+                        }
+                    },
+                ]
+            )
         query = {
             "size": PAGE_SIZE,
             "track_total_hits": False,

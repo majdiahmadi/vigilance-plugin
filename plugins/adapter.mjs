@@ -60,10 +60,11 @@ function relay(operation, input) {
 }
 
 function result(data) {
+  const payload = Array.isArray(data) ? {items: data} : data;
   return {
-    content: [{type: 'text', text: JSON.stringify(data)}],
-    structuredContent: data,
-    ...(data.error ? {isError: true} : {}),
+    content: [{type: 'text', text: JSON.stringify(payload)}],
+    structuredContent: payload,
+    ...(payload.error ? {isError: true} : {}),
   };
 }
 

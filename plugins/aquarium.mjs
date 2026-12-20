@@ -150,7 +150,8 @@ async function renderCase(id, keepFocus = false) {
   for (const [label, value] of [
     ['Endpoint', `${item.endpoint_label} · ${item.endpoint_name} (${item.endpoint})`],
     ['Endpoint address', hit.endpoint_address], ['Source address', hit.source_address], ['Target account', hit.account],
-    ['Priority', `${item.band} · ${item.mapping_reason}`], ['Detection', hit.rule_id ? `${hit.rule_id} · ${hit.description}` : null],
+    ['Case priority', `${item.band} · ${item.mapping_reason}`],
+    ['Latest detection', hit.rule_id ? `${hit.rule_id} · Wazuh level ${hit.level} · ${hit.description ?? 'Description unavailable'}` : null],
     ['First observed (UTC)', item.first], ['Last observed (UTC)', item.last],
     ['Deduplicated detection records', item.match_count], ['Observed authentication outcome', item.observed_outcomes.join(', ') || 'Inconclusive'],
     ['Status', item.status.replaceAll('_', ' ')], ['Owner', item.owner_name ?? 'Unassigned'],
@@ -194,6 +195,9 @@ async function refresh() {
   pending = true;
   try {
     const data = await call('list_monitored_endpoints');
+    if (last && (data.viewer !== last.viewer || data.workspace !== last.workspace || data.mode !== last.mode)) {
+      clearCases();
+    }
     const checked = data.coverage.last_success ?? 'No successful refresh';
     const stale = !['connected','fixture'].includes(data.coverage.state) || !!data.coverage.warning;
     showStatus(`${data.workspace} · ${data.mode === 'fixture' ? 'Synthetic fixtures' : 'Live Wazuh'} · ${data.coverage.state.replaceAll('_',' ')} · ${checked}${data.coverage.warning ? ' · ' + data.coverage.warning.replaceAll('_',' ') : ''}`, stale);
@@ -203,7 +207,14 @@ async function refresh() {
       renderTanks(data);
       last = data;
       if (changed && selected && !detail.contains(document.activeElement) && !detail.querySelector('details[open]')) {
-        await renderCase(selected, true);
+        try {
+          await renderCase(selected, true);
+        } catch (error) {
+          if (error.message !== 'case_not_found') throw error;
+          selected = null;
+          detail.replaceChildren();
+          detail.hidden = true;
+        }
       }
       if (changed && listContext && !list.contains(document.activeElement)) {
         const {endpoint,label,offset,active} = listContext;

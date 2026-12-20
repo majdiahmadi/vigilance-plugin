@@ -48,6 +48,11 @@ async function load($) {
         status = (snapshot ? 'Stale · ' : 'Unavailable · ') + data.error.replaceAll('_', ' ');
       }
     } else {
+      if (snapshot && (data.viewer !== snapshot.viewer || data.workspace !== snapshot.workspace || data.mode !== snapshot.mode)) {
+        activeCase = undefined;
+        evidence = [];
+        listing = undefined;
+      }
       const coverage = data.coverage;
       status = [
         data.workspace, data.mode === 'fixture' ? 'Synthetic fixtures' : 'Live Wazuh',
@@ -57,6 +62,10 @@ async function load($) {
       if (data.revision !== snapshot?.revision && activeCase) {
         const item = await read($, 'case', activeCase.id);
         if (!item.error) activeCase = item;
+        else if (item.error === 'case_not_found') {
+          activeCase = undefined;
+          evidence = [];
+        }
       }
       snapshot = data;
     }
@@ -123,8 +132,8 @@ export function register(on) {
         'Endpoint address: ' + (hit.endpoint_address ?? 'Not available'),
         'Source address: ' + (hit.source_address ?? 'Not available'),
         'Target account: ' + (hit.account ?? 'Not available'),
-        'Rule ' + (hit.rule_id ?? 'unknown') + ' · ' + (hit.description ?? 'Not available'),
-        'Wazuh level ' + item.level + ' · ' + item.match_count + ' deduplicated records',
+        'Latest rule ' + (hit.rule_id ?? 'unknown') + ' · Wazuh level ' + (hit.level ?? 'unknown') + ' · ' + (hit.description ?? 'Not available'),
+        'Case peak Wazuh level ' + item.level + ' · ' + item.match_count + ' deduplicated records',
         item.first + ' to ' + item.last + ' (UTC)',
         'Outcome: ' + (item.observed_outcomes.join(', ') || 'Inconclusive'),
         item.coverage.limits,

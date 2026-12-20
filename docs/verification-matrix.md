@@ -1,5 +1,7 @@
 # Verification matrix
 
+The [end-to-end audit](end-to-end-audit.md) records the later deployment, test and host results.
+
 December 20, 2026 UTC. Build version 0.1.0. Locally tested with Python 3.12.10, Node.js 26.13.1, Claude Code CLI 2.1.353, Antigravity CLI 1.6.1 and Antigravity App 2.42.0.
 
 | Requirement | Result | Evidence |

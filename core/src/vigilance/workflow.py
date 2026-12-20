@@ -204,8 +204,15 @@ def review(db, case, actor, data):
         "INSERT INTO reviews(draft,reviewer,decision,reason,at) VALUES (?,?,?,?,?)",
         (data.revision, actor, data.decision, data.reason, timestamp()),
     )
-    state = "APPROVED" if data.decision == "approve" else "CHANGES_REQUESTED"
-    transition(db, case, actor, state)
+    if (
+        data.decision == "request_changes"
+        and not db.execute("SELECT 1 FROM members WHERE id=? AND active=1", (case["owner"],)).fetchone()
+    ):
+        db.execute("UPDATE cases SET owner=NULL WHERE id=?", (case["id"],))
+        transition(db, case, actor, "NEW")
+    else:
+        state = "APPROVED" if data.decision == "approve" else "CHANGES_REQUESTED"
+        transition(db, case, actor, state)
 
 
 def details(db, case):

@@ -19,10 +19,11 @@ Use a fresh project and volume with both Compose files. Supply the approved inde
 
 ```sh
 docker compose -f deployment/compose.yaml -f deployment/compose.live.yaml up -d --build --wait
-docker compose -f deployment/compose.yaml exec core vigilance-server bootstrap --name 'Security team' --mode live
+docker compose -f deployment/compose.yaml -f deployment/compose.live.yaml exec core vigilance-server bootstrap --name 'Security team' --mode live
+curl -fsS http://127.0.0.1:8001/readyz
 ```
 
-Join as admin. Run `vigilance agents` and `vigilance endpoint select 001 --label 'Lab endpoint'`. Check state with `vigilance status`. Rotate credentials by replacing the protected file and recreating Core. See the [Wazuh 4.14.11 release](https://github.com/wazuh/wazuh/releases/tag/v4.14.11) and [official Docker guide](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html).
+The override sets project name `vigilance-live` and uses port 8001, so running the fixture project on port 8000 keeps both bindings and volumes separate. Join as admin. Run `vigilance agents` and select an enrolled agent, for example `vigilance endpoint select 001 --label 'Lab endpoint'`. Check state with `vigilance status`. Rotate credentials by replacing the protected file and recreating Core. See the [Wazuh 4.14.11 release](https://github.com/wazuh/wazuh/releases/tag/v4.14.11) and [official Docker guide](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html).
 
 ## Backup and recovery
 
