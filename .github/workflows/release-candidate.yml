@@ -1,0 +1,32 @@
+name: Build candidate packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.12.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: uv run --project core --locked pytest -q core/tests
+      - run: uv run --project client --locked pytest -q client/tests
+      - run: npm ci --prefix plugins --ignore-scripts
+      - run: npm --prefix plugins run build
+      - run: npm --prefix plugins test
+      - run: uv build --project core --wheel --out-dir dist/candidate
+      - run: uv build --project client --wheel --out-dir dist/candidate
+      - run: python scripts/package_release.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vigilance-candidate
+          path: dist/candidate/
+          if-no-files-found: error
