@@ -1,0 +1,7 @@
+{
+  "name": "vigilance",
+  "description": "Shared Wazuh SSH investigation aquarium and evidence tools",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": { "name": "Vigilance contributors" }
+}

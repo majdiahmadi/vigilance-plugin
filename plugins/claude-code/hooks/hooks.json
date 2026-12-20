@@ -1,0 +1,6 @@
+{
+  "description": "Vigilance native pane",
+  "modules": [
+    "./register.js"
+  ]
+}

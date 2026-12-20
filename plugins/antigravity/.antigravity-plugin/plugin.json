@@ -1,0 +1,7 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "vigilance",
+  "displayName": "Vigilance",
+  "version": "0.1.0",
+  "description": "Shared Wazuh SSH investigation aquarium and evidence tools"
+}
