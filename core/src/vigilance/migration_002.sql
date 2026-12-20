@@ -1,0 +1,7 @@
+BEGIN IMMEDIATE;
+CREATE TABLE IF NOT EXISTS recovery_invites (
+  invite_id TEXT PRIMARY KEY REFERENCES invites(id) ON DELETE CASCADE,
+  member_id TEXT NOT NULL REFERENCES members(id)
+);
+PRAGMA user_version=2;
+COMMIT;

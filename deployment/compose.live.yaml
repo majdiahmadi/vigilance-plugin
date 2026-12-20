@@ -1,0 +1,8 @@
+services:
+  core:
+    environment:
+      VIGILANCE_INDEXER_SECRET_FILE: /run/vigilance/indexer-password
+      VIGILANCE_INDEXER_CA: /run/vigilance/indexer-ca.pem
+      VIGILANCE_INVENTORY: /run/vigilance/agents.json
+    volumes:
+      - ./secrets:/run/vigilance:ro

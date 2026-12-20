@@ -1,0 +1,95 @@
+[
+  {
+    "_index": "wazuh-alerts-4.x-fixture",
+    "_id": "fixture-high-1",
+    "_source": {
+      "id": "fixture-high-1",
+      "agent": {
+        "id": "001",
+        "ip": "192.0.2.12"
+      },
+      "decoder": {
+        "name": "sshd"
+      },
+      "rule": {
+        "id": "5712",
+        "level": 10,
+        "description": "Authentication correlation for an unknown account",
+        "groups": [
+          "sshd"
+        ],
+        "mitre": {
+          "id": [
+            "T1110"
+          ]
+        }
+      },
+      "data": {
+        "srcip": "198.51.100.21",
+        "dstuser": "sample"
+      }
+    }
+  },
+  {
+    "_index": "wazuh-alerts-4.x-fixture",
+    "_id": "fixture-critical-1",
+    "_source": {
+      "id": "fixture-critical-1",
+      "agent": {
+        "id": "002",
+        "ip": "192.0.2.12"
+      },
+      "decoder": {
+        "name": "sshd"
+      },
+      "rule": {
+        "id": "100001",
+        "level": 14,
+        "description": "Synthetic Critical SSH correlation",
+        "groups": [
+          "sshd"
+        ],
+        "mitre": {
+          "id": [
+            "T1110"
+          ]
+        }
+      },
+      "data": {
+        "srcip": "198.51.100.22",
+        "dstuser": "demo"
+      }
+    }
+  },
+  {
+    "_index": "wazuh-alerts-4.x-fixture",
+    "_id": "fixture-high-2",
+    "_source": {
+      "id": "fixture-high-2",
+      "agent": {
+        "id": "003",
+        "ip": "192.0.2.12"
+      },
+      "decoder": {
+        "name": "sshd"
+      },
+      "rule": {
+        "id": "5763",
+        "level": 10,
+        "description": "Repeated SSH authentication failures",
+        "groups": [
+          "sshd"
+        ],
+        "mitre": {
+          "id": [
+            "T1110"
+          ]
+        }
+      },
+      "data": {
+        "srcip": null,
+        "dstuser": null
+      }
+    }
+  }
+]
