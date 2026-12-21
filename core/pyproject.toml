@@ -1,0 +1,29 @@
+[project]
+name = "vigilance-core"
+version = "0.1.0"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "httpx>=0.28,<1"]
+
+[project.scripts]
+vigilance-server = "vigilance.cli:main"
+
+[build-system]
+requires = ["hatchling==1.28.0"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.13,<1", "mypy>=1.18,<3"]
+
+[tool.ruff]
+line-length = 105
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+files = ["src/vigilance"]
+check_untyped_defs = true
+
+[tool.hatch.build.targets.wheel]
+packages = ['src/vigilance']

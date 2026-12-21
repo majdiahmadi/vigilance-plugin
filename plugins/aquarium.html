@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigilance</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0d1d2a;color:#edf8fc;--line:#3c6473;--muted:#b6d3dc;--high:#ffd17b;--critical:#ff9e99}
+*{box-sizing:border-box}body{margin:0;padding:clamp(12px,3vw,24px)}main{max-width:1060px;margin:auto}h1,h2,h3,p{margin:0}h1{font-size:1.4rem;letter-spacing:.025em}h2{font-size:1.1rem}h3{font-size:1rem}.muted,small{color:var(--muted)}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}button{font:inherit;color:inherit;background:#163746;border:1px solid var(--line);padding:7px 10px;border-radius:6px;cursor:pointer;min-height:36px}
+button:hover{background:#215467}button:focus-visible,summary:focus-visible{outline:2px solid #9eeafa;outline-offset:2px}
+#status{margin:10px 0 16px;color:var(--muted);line-height:1.45}#status[data-warning=true]{color:var(--high)}
+#tanks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.tank{overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#102634}.tank:first-child:nth-last-child(3){grid-column:auto}
+.tank header,.tank footer{padding:10px 12px}.tank footer{border-top:1px solid #284958}.water{position:relative;overflow:hidden;min-height:128px;display:grid;grid-template-columns:repeat(auto-fit,minmax(47px,1fr));align-content:center;gap:4px;padding:12px;background:repeating-linear-gradient(transparent 0 15px,#ffffff05 16px 17px),linear-gradient(#184c61,#103449 50%,#132637)}
+.water::after{content:"";position:absolute;inset:auto 0 0;height:8px;background:#275b62;clip-path:polygon(0 75%,15% 75%,15% 45%,32% 45%,32% 75%,64% 75%,64% 30%,80% 30%,80% 60%,100% 60%,100% 100%,0 100%);pointer-events:none}
+.fish{background:transparent;border-color:transparent;display:grid;justify-content:center;padding:3px;position:relative;z-index:1}
+.fish canvas{width:42px;height:28px;image-rendering:pixelated;animation:swim 4s steps(28,end) infinite alternate;animation-delay:var(--delay)}
+.fish[data-band=Critical] canvas{animation-duration:2.8s}.critical{color:var(--critical)}.high{color:var(--high)}
+@keyframes swim{from{transform:translate(-3px,2px)}to{transform:translate(3px,-4px)}}
+@media(prefers-reduced-motion:reduce){.fish canvas{animation:none}}
+[data-still=true] .fish canvas{animation:none}.pane{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px;background:#102634;overflow-wrap:anywhere}
+.pane>*+*,details>*+*{margin-top:10px}.items{padding-left:1.25rem}.items li{margin:6px 0}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}dd{margin:0}dt{color:var(--muted);font-size:.85rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem}summary{cursor:pointer;color:#bbedf5}.small{font-size:.85rem}.chip{padding:2px 7px;border:1px solid var(--line);border-radius:4px}.empty{color:var(--muted);padding:12px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Vigilance</h1><div class="row"><button id="motion" aria-pressed="false">Pause motion</button><button id="refresh">Refresh</button></div></header>
+<p id="status" role="status">Connecting to Vigilance Core…</p>
+<section id="tanks" aria-label="Monitored endpoints"></section>
+<section id="list" class="pane" aria-label="Case list" hidden></section>
+<section id="detail" class="pane" aria-label="Selected case" hidden></section>
+</main>
+<script>/* BUNDLED_APP */</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+name: Vigilance verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.12.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: plugins/package-lock.json
+      - run: uv sync --project core --locked --python 3.12
+      - run: uv sync --project client --locked --python 3.12
+      - run: uv run --project core --locked ruff check core client
+      - run: uv run --project core --locked ruff format --check core client
+      - run: uv run --project core --locked mypy --config-file core/pyproject.toml core/src/vigilance
+      - run: uv run --project core --locked pytest -q core/tests
+      - run: uv run --project client --locked pytest -q client/tests
+      - run: npm ci --prefix plugins --ignore-scripts
+      - run: npm audit --prefix plugins --audit-level=low
+      - run: npm --prefix plugins run build
+      - run: npm --prefix plugins test
+      - run: npx --yes --package @anthropic-ai/claude-code@2.1.353 claude plugin validate dist/plugins/claude-code
+      - run: docker compose -f deployment/compose.yaml -f deployment/compose.live.yaml config --quiet
+      - run: docker compose -f deployment/compose.yaml up -d --build --wait
+      - run: docker compose -f deployment/compose.yaml exec -T core vigilance-server bootstrap --name Fixture --mode fixture >/dev/null
+      - run: docker compose -f deployment/compose.yaml exec -T core vigilance-server seed-fixtures
+      - run: curl -fsS http://127.0.0.1:8000/readyz | python -c 'import json,sys; assert json.load(sys.stdin)["connector_ready"]'
+      - run: docker compose -f deployment/compose.yaml down
+        if: always()
+      - run: |
+          uv export --project core --locked --no-dev --no-emit-project -o /tmp/core-requirements.txt
+          uv export --project client --locked --no-dev --no-emit-project -o /tmp/client-requirements.txt
+          uvx --from pip-audit pip-audit -r /tmp/core-requirements.txt --no-deps --disable-pip
+          uvx --from pip-audit pip-audit -r /tmp/client-requirements.txt --no-deps --disable-pip

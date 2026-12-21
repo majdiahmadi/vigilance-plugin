@@ -1,0 +1,10 @@
+name: vigilance-live
+services:
+  core:
+    ports: !override ["127.0.0.1:8001:8000"]
+    environment:
+      VIGILANCE_INDEXER_SECRET_FILE: /run/vigilance/indexer-password
+      VIGILANCE_INDEXER_CA: /run/vigilance/indexer-ca.pem
+      VIGILANCE_INVENTORY: /run/vigilance/agents.json
+    volumes:
+      - ./secrets:/run/vigilance:ro

@@ -1,0 +1,17 @@
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+*.db*
+*.sqlite*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+.private/
+.coverage
